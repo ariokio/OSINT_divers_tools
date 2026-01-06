@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberPulse - Cybersecurity News Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .news-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        .cve-critical {
+            border-left: 4px solid #ef4444;
+        }
+        .cve-high {
+            border-left: 4px solid #f97316;
+        }
+        .cve-medium {
+            border-left: 4px solid #eab308;
+        }
+        .cve-low {
+            border-left: 4px solid #22c55e;
+        }
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        .typewriter {
+            overflow: hidden;
+            border-right: .15em solid #3b82f6;
+            white-space: nowrap;
+            margin: 0 auto;
+            letter-spacing: .15em;
+            animation: 
+                typing 3.5s steps(40, end),
+                blink-caret .75s step-end infinite;
+        }
+        @keyframes typing {
+            from { width: 0 }
+            to { width: 100% }
+        }
+        @keyframes blink-caret {
+            from, to { border-color: transparent }
+            50% { border-color: #3b82f6; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- Header -->
+    <header class="bg-gray-900 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-6">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center mb-4 md:mb-0">
+                    <i class="fas fa-shield-alt text-blue-400 text-3xl mr-3"></i>
+                    <h1 class="text-2xl font-bold">
+                        <span class="text-blue-400">Cyber</span><span class="text-white">Pulse</span>
+                    </h1>
+                </div>
+                <div class="relative w-full md:w-1/3">
+                    <input type="text" id="searchInput" placeholder="Search for vulnerabilities, news..." 
+                           class="w-full px-4 py-2 rounded-full bg-gray-800 text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button id="searchBtn" class="absolute right-3 top-2 text-gray-400 hover:text-white">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+                <div class="flex items-center mt-4 md:mt-0">
+                    <button id="refreshBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center">
+                        <i class="fas fa-sync-alt mr-2"></i> Refresh Data
+                    </button>
+                </div>
+            </div>
+            <div class="mt-4 flex flex-wrap justify-center gap-2">
+                <span class="px-3 py-1 bg-red-100 text-red-800 rounded-full text-xs font-semibold">Critical CVEs</span>
+                <span class="px-3 py-1 bg-orange-100 text-orange-800 rounded-full text-xs font-semibold">Latest Breaches</span>
+                <span class="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-semibold">Vulnerabilities</span>
+                <span class="px-3 py-1 bg-green-100 text-green-800 rounded-full text-xs font-semibold">Security Tips</span>
+                <span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-semibold">Dark Web</span>
+                <span class="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-xs font-semibold">Malware</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow p-6 flex items-center">
+                <div class="p-3 rounded-full bg-red-100 text-red-600 mr-4">
+                    <i class="fas fa-bug text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="text-gray-500 text-sm font-medium">Critical CVEs Today</h3>
+                    <p class="text-2xl font-bold" id="criticalCves">Loading...</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6 flex items-center">
+                <div class="p-3 rounded-full bg-blue-100 text-blue-600 mr-4">
+                    <i class="fas fa-newspaper text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="text-gray-500 text-sm font-medium">Security News</h3>
+                    <p class="text-2xl font-bold" id="securityNews">Loading...</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6 flex items-center">
+                <div class="p-3 rounded-full bg-orange-100 text-orange-600 mr-4">
+                    <i class="fas fa-database text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="text-gray-500 text-sm font-medium">Recent Breaches</h3>
+                    <p class="text-2xl font-bold" id="recentBreaches">Loading...</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6 flex items-center">
+                <div class="p-3 rounded-full bg-purple-100 text-purple-600 mr-4">
+                    <i class="fas fa-lock text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="text-gray-500 text-sm font-medium">Security Tips</h3>
+                    <p class="text-2xl font-bold">25+</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="mb-8">
+            <div class="border-b border-gray-200">
+                <nav class="flex flex-wrap -mb-px">
+                    <button id="newsTab" class="mr-8 py-4 px-1 border-b-2 font-medium text-sm border-blue-500 text-blue-600">Latest News</button>
+                    <button id="cvesTab" class="mr-8 py-4 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">Vulnerabilities</button>
+                    <button id="breachesTab" class="mr-8 py-4 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">Data Breaches</button>
+                    <button id="tipsTab" class="mr-8 py-4 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">Security Tips</button>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Content Sections -->
+        <div id="newsSection">
+            <h2 class="text-2xl font-bold mb-6 flex items-center">
+                <i class="fas fa-newspaper text-blue-500 mr-2"></i> Latest Cybersecurity News
+                <span class="ml-auto text-sm text-gray-500" id="lastUpdated"></span>
+            </h2>
+            <div id="newsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- News cards will be loaded here -->
+                <div class="col-span-1 md:col-span-2 lg:col-span-3 flex justify-center items-center h-64">
+                    <div class="text-center">
+                        <div class="typewriter text-xl font-semibold mb-4">Fetching the latest cybersecurity news...</div>
+                        <div class="pulse">
+                            <i class="fas fa-circle-notch fa-spin text-4xl text-blue-500"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="cvesSection" class="hidden">
+            <h2 class="text-2xl font-bold mb-6 flex items-center">
+                <i class="fas fa-bug text-red-500 mr-2"></i> Recent Critical Vulnerabilities (CVEs)
+            </h2>
+            <div id="cvesContainer" class="space-y-4">
+                <!-- CVE items will be loaded here -->
+                <div class="flex justify-center items-center h-64">
+                    <div class="text-center">
+                        <div class="typewriter text-xl font-semibold mb-4">Loading vulnerability data...</div>
+                        <div class="pulse">
+                            <i class="fas fa-circle-notch fa-spin text-4xl text-red-500"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="breachesSection" class="hidden">
+            <h2 class="text-2xl font-bold mb-6 flex items-center">
+                <i class="fas fa-database text-orange-500 mr-2"></i> Recent Data Breaches
+            </h2>
+            <div id="breachesContainer" class="space-y-4">
+                <!-- Breach items will be loaded here -->
+                <div class="flex justify-center items-center h-64">
+                    <div class="text-center">
+                        <div class="typewriter text-xl font-semibold mb-4">Compiling breach information...</div>
+                        <div class="pulse">
+                            <i class="fas fa-circle-notch fa-spin text-4xl text-orange-500"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tipsSection" class="hidden">
+            <h2 class="text-2xl font-bold mb-6 flex items-center">
+                <i class="fas fa-lock text-green-500 mr-2"></i> Security Tips & Best Practices
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="p-2 rounded-full bg-blue-100 text-blue-600 mr-3">
+                            <i class="fas fa-key"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold">Password Management</h3>
+                    </div>
+                    <ul class="space-y-2 text-gray-700">
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                            <span>Use a unique password for each account</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                            <span>Enable two-factor authentication (2FA) wherever possible</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                            <span>Consider using a password manager to generate and store complex passwords</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="p-2 rounded-full bg-purple-100 text-purple-600 mr-3">
+                            <i class="fas fa-wifi"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold">Network Security</h3>
+                    </div>
+                    <ul class="space-y-2 text-gray-700">
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                            <span>Use a VPN when on public Wi-Fi networks</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                            <span>Keep your router firmware updated</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                            <span>Change default router admin credentials</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="p-2 rounded-full bg-red-100 text-red-600 mr-3">
+                            <i class="fas fa-shield-virus"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold">Malware Protection</h3>
+                    </div>
+                    <ul class="space-y-2 text-gray-700">
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                            <span>Install reputable antivirus software and keep it updated</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                            <span>Be cautious with email attachments and links</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                            <span>Regularly back up important data</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="p-2 rounded-full bg-yellow-100 text-yellow-600 mr-3">
+                            <i class="fas fa-user-shield"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold">Social Engineering</h3>
+                    </div>
+                    <ul class="space-y-2 text-gray-700">
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                            <span>Be skeptical of unsolicited requests for information</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                            <span>Verify the identity of anyone requesting sensitive data</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                            <span>Educate yourself about common phishing techniques</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-8">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0">
+                    <h2 class="text-xl font-bold">
+                        <span class="text-blue-400">Cyber</span><span class="text-white">Pulse</span>
+                    </h2>
+                    <p class="text-gray-400 mt-2">Your daily cybersecurity intelligence dashboard</p>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="#" class="text-gray-400 hover:text-white">
+                        <i class="fab fa-twitter"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-white">
+                        <i class="fab fa-github"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-white">
+                        <i class="fab fa-linkedin"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="border-t border-gray-800 mt-6 pt-6 text-center text-gray-400 text-sm">
+                <p>© 2023 CyberPulse. All rights reserved. Data is fetched from various cybersecurity sources.</p>
+                <p class="mt-2">This dashboard updates daily with the latest cybersecurity news, vulnerabilities, and breaches.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Tab switching functionality
+        document.getElementById('newsTab').addEventListener('click', function() {
+            showSection('newsSection');
+            updateActiveTab('newsTab');
+        });
+
+        document.getElementById('cvesTab').addEventListener('click', function() {
+            showSection('cvesSection');
+            updateActiveTab('cvesTab');
+            if (document.getElementById('cvesContainer').children.length === 1) {
+                fetchCVEs();
+            }
+        });
+
+        document.getElementById('breachesTab').addEventListener('click', function() {
+            showSection('breachesSection');
+            updateActiveTab('breachesTab');
+            if (document.getElementById('breachesContainer').children.length === 1) {
+                fetchBreaches();
+            }
+        });
+
+        document.getElementById('tipsTab').addEventListener('click', function() {
+            showSection('tipsSection');
+            updateActiveTab('tipsTab');
+        });
+
+        // Refresh button functionality
+        document.getElementById('refreshBtn').addEventListener('click', function() {
+            refreshAllData();
+        });
+
+        function showSection(sectionId) {
+            document.getElementById('newsSection').classList.add('hidden');
+            document.getElementById('cvesSection').classList.add('hidden');
+            document.getElementById('breachesSection').classList.add('hidden');
+            document.getElementById('tipsSection').classList.add('hidden');
+            document.getElementById(sectionId).classList.remove('hidden');
+        }
+
+        function updateActiveTab(activeTabId) {
+            document.getElementById('newsTab').classList.remove('border-blue-500', 'text-blue-600');
+            document.getElementById('newsTab').classList.add('border-transparent', 'text-gray-500');
+            document.getElementById('cvesTab').classList.remove('border-blue-500', 'text-blue-600');
+            document.getElementById('cvesTab').classList.add('border-transparent', 'text-gray-500');
+            document.getElementById('breachesTab').classList.remove('border-blue-500', 'text-blue-600');
+            document.getElementById('breachesTab').classList.add('border-transparent', 'text-gray-500');
+            document.getElementById('tipsTab').classList.remove('border-blue-500', 'text-blue-600');
+            document.getElementById('tipsTab').classList.add('border-transparent', 'text-gray-500');
+            
+            document.getElementById(activeTabId).classList.remove('border-transparent', 'text-gray-500');
+            document.getElementById(activeTabId).classList.add('border-blue-500', 'text-blue-600');
+        }
+
+        // Fetch data functions
+        async function fetchNews() {
+            try {
+                // In a real implementation, you would use NewsAPI or similar service
+                // This is a mock implementation with sample data
+                const mockNews = [
+                    {
+                        title: "Major Zero-Day Vulnerability Discovered in Popular Web Framework",
+                        description: "Security researchers have identified a critical zero-day vulnerability affecting millions of websites...",
+                        url: "#",
+                        source: "SecurityWeek",
+                        publishedAt: new Date().toISOString(),
+                        image: "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80"
+                    },
+                    {
+                        title: "Ransomware Attack Cripples Healthcare Provider, Affecting 500K Patients",
+                        description: "A major healthcare provider has suffered a ransomware attack that has disrupted services...",
+                        url: "#",
+                        source: "BleepingComputer",
+                        publishedAt: new Date(Date.now() - 3600000).toISOString(),
+                        image: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80"
+                    },
+                    {
+                        title: "New Phishing Campaign Targets Corporate Email Accounts",
+                        description: "Security firms are warning about a sophisticated phishing campaign that bypasses MFA protections...",
+                        url: "#",
+                        source: "KrebsOnSecurity",
+                        publishedAt: new Date(Date.now() - 7200000).toISOString(),
+                        image: "https://images.unsplash.com/photo-1563986768609-322da13575f3?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80"
+                    },
+                    {
+                        title: "Critical Patch Released for Widely Used VPN Software",
+                        description: "The developers of a popular VPN solution have released an emergency patch to address...",
+                        url: "#",
+                        source: "ThreatPost",
+                        publishedAt: new Date(Date.now() - 10800000).toISOString(),
+                        image: "https://images.unsplash.com/photo-1563206767-5b18f218e8df?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1469&q=80"
+                    },
+                    {
+                        title: "Dark Web Markets See Surge in Stolen Credentials",
+                        description: "Researchers monitoring dark web markets report a 40% increase in stolen credentials being sold...",
+                        url: "#",
+                        source: "DarkReading",
+                        publishedAt: new Date(Date.now() - 14400000).toISOString(),
+                        image: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80"
+                    },
+                    {
+                        title: "New Regulations Proposed for IoT Device Security",
+                        description: "Lawmakers have introduced legislation that would establish minimum security standards for IoT devices...",
+                        url: "#",
+                        source: "CSO Online",
+                        publishedAt: new Date(Date.now() - 18000000).toISOString(),
+                        image: "https://images.unsplash.com/photo-1518770660439-4636190af475?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80"
+                    }
+                ];
+
+                displayNews(mockNews);
+                document.getElementById('securityNews').textContent = mockNews.length;
+                
+                // Update last updated time
+                const now = new Date();
+                document.getElementById('lastUpdated').textContent = `Last updated: ${now.toLocaleString()}`;
+                
+                return mockNews.length;
+            } catch (error) {
+                console.error("Error fetching news:", error);
+                document.getElementById('newsContainer').innerHTML = `
+                    <div class="col-span-1 md:col-span-2 lg:col-span-3 text-center py-8">
+                        <i class="fas fa-exclamation-triangle text-yellow-500 text-4xl mb-4"></i>
+                        <p class="text-lg">Failed to load news. Please try again later.</p>
+                    </div>
+                `;
+                return 0;
+            }
+        }
+
+        function displayNews(news) {
+            const newsContainer = document.getElementById('newsContainer');
+            newsContainer.innerHTML = '';
+            
+            news.forEach(item => {
+                const date = new Date(item.publishedAt);
+                const formattedDate = date.toLocaleDateString('en-US', { 
+                    year: 'numeric', 
+                    month: 'short', 
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                
+                const newsCard = document.createElement('div');
+                newsCard.className = 'bg-white rounded-lg shadow-md overflow-hidden news-card transition-all duration-300';
+                newsCard.innerHTML = `
+                    <div class="h-48 overflow-hidden">
+                        <img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover">
+                    </div>
+                    <div classp-6">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-semibold">${item.source}</span>
+                            <span class="text-gray-500 text-sm">${formattedDate}</span>
+                        </div>
+                        <h3 class="text-xl font-bold mb-2 line-clamp-2">${item.title}</h3>
+                        <p class="text-gray-600 mb-4 line-clamp-3">${item.description}</p>
+                        <a href="${item.url}" class="text-blue-600 hover:text-blue-800 font-medium inline-flex items-center">
+                            Read more <i class="fas fa-arrow-right ml-2"></i>
+                        </a>
+                    </div>
+                `;
+                newsContainer.appendChild(newsCard);
+            });
+        }
+
+        async function fetchCVEs() {
+            try {
+                // In a real implementation, you would use the CVE API
+                // This is a mock implementation with sample data
+                const mockCVEs = [
+                    {
+                        id: "CVE-2023-32456",
+                        description: "A critical remote code execution vulnerability in Apache Log4j affecting versions 2.0-beta9 through 2.15.0.",
+                        severity: "CRITICAL",
+                        cvssScore: 9.8,
+                        published: new Date().toISOString(),
+                        affectedProducts: ["Apache Log4j 2.0-beta9 to 2.15.0"]
+                    },
+                    {
+                        id: "CVE-2023-29876",
+                        description: "Microsoft Windows Print Spooler Elevation of Privilege Vulnerability.",
+                        severity: "HIGH",
+                        cvssScore: 8.8,
+                        published: new Date(Date.now() - 86400000).toISOString(),
+                        affectedProducts: ["Windows 10", "Windows 11", "Windows Server 2019", "Windows Server 2022"]
+                    },
+                    {
+                        id: "CVE-2023-28754",
+                        description: "Linux kernel privilege escalation vulnerability in the overlayfs subsystem.",
+                        severity: "HIGH",
+                        cvssScore: 7.8,
+                        published: new Date(Date.now() - 172800000).toISOString(),
+                        affectedProducts: ["Linux kernel 5.15 through 5.19"]
+                    },
+                    {
+                        id: "CVE-2023-25643",
+                        description: "OpenSSL memory corruption in RSA implementation with XMM register manipulation.",
+                        severity: "MEDIUM",
+                        cvssScore: 5.9,
+                        published: new Date(Date.now() - 259200000).toISOString(),
+                        affectedProducts: ["OpenSSL 3.0.0 to 3.0.7"]
+                    },
+                    {
+                        id: "CVE-2023-22456",
+                        description: "Apple iOS and macOS Sandbox Escape Vulnerability.",
+                        severity: "CRITICAL",
+                        cvssScore: 9.1,
+                        published: new Date(Date.now() - 345600000).toISOString(),
+                        affectedProducts: ["iOS 15.0-16.3", "macOS Monterey 12.0-12.5"]
+                    }
+                ];
+
+                displayCVEs(mockCVEs);
+                
+                // Count critical CVEs
+                const criticalCount = mockCVEs.filter(cve => cve.severity === "CRITICAL").length;
+                document.getElementById('criticalCves').textContent = criticalCount;
+                
+                return mockCVEs.length;
+            } catch (error) {
+                console.error("Error fetching CVEs:", error);
+                document.getElementById('cvesContainer').innerHTML = `
+                    <div class="text-center py-8">
+                        <i class="fas fa-exclamation-triangle text-yellow-500 text-4xl mb-4"></i>
+                        <p class="text-lg">Failed to load vulnerabilities. Please try again later.</p>
+                    </div>
+                `;
+                return 0;
+            }
+        }
+
+        function displayCVEs(cves) {
+            const cvesContainer = document.getElementById('cvesContainer');
+            cvesContainer.innerHTML = '';
+            
+            cves.forEach(cve => {
+                const date = new Date(cve.published);
+                const formattedDate = date.toLocaleDateString('en-US', { 
+                    year: 'numeric', 
+                    month: 'short', 
+                    day: 'numeric'
+                });
+                
+                let severityClass = '';
+                let severityColor = '';
+                
+                switch(cve.severity) {
+                    case "CRITICAL":
+                        severityClass = "cve-critical";
+                        severityColor = "bg-red-100 text-red-800";
+                        break;
+                    case "HIGH":
+                        severityClass = "cve-high";
+                        severityColor = "bg-orange-100 text-orange-800";
+                        break;
+                    case "MEDIUM":
+                        severityClass = "cve-medium";
+                        severityColor = "bg-yellow-100 text-yellow-800";
+                        break;
+                    default:
+                        severityClass = "cve-low";
+                        severityColor = "bg-green-100 text-green-800";
+                }
+                
+                const cveItem = document.createElement('div');
+                cveItem.className = `bg-white rounded-lg shadow p-6 ${severityClass}`;
+                cveItem.innerHTML = `
+                    <div class="flex flex-col md:flex-row md:items-center justify-between mb-4">
+                        <h3 class="text-xl font-bold mb-2 md:mb-0">
+                            <a href="https://nvd.nist.gov/vuln/detail/${cve.id}" target="_blank" class="hover:underline">${cve.id}</a>
+                        </h3>
+                        <div class="flex items-center">
+                            <span class="px-3 py-1 ${severityColor} rounded-full text-sm font-semibold mr-3">${cve.severity}</span>
+                            <span class="text-gray-600">CVSS: ${cve.cvssScore}</span>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mb-4">${cve.description}</p>
+                    <div class="flex flex-wrap items-center justify-between">
+                        <div>
+                            <span class="text-gray-500 text-sm">Published: ${formattedDate}</span>
+                        </div>
+                        <div class="mt-2 md:mt-0">
+                            <span class="text-sm font-medium">Affected: ${cve.affectedProducts.join(", ")}</span>
+                        </div>
+                    </div>
+                `;
+                cvesContainer.appendChild(cveItem);
+            });
+        }
+
+        async function fetchBreaches() {
+            try {
+                // In a real implementation, you would use HaveIBeenPwned API or similar
+                // This is a mock implementation with sample data
+                const mockBreaches = [
+                    {
+                        name: "GlobalTech Corp",
+                        domain: "globaltech.com",
+                        breachDate: "2023-05-15",
+                        compromisedData: ["Emails", "Passwords", "Phone numbers"],
+                        records: 4500000,
+                        description: "A database containing customer information was exposed due to a misconfigured cloud storage bucket."
+                    },
+                    {
+                        name: "HealthPlus Providers",
+                        domain: "healthplus.org",
+                        breachDate: "2023-04-22",
+                        compromisedData: ["Medical records", "Social Security numbers", "Addresses"],
+                        records: 1200000,
+                        description: "Ransomware attack encrypted patient databases and personal information was exfiltrated."
+                    },
+                    {
+                        name: "SocialConnect",
+                        domain: "socialconnect.net",
+                        breachDate: "2023-03-08",
+                        compromisedData: ["Usernames", "Hashed passwords", "Private messages"],
+                        records: 89000000,
+                        description: "Exploitation of an API vulnerability allowed unauthorized access to user data."
+                    },
+                    {
+                        name: "PayFast",
+                        domain: "payfast.com",
+                        breachDate: "2023-02-14",
+                        compromisedData: ["Credit card numbers", "Transaction history", "Bank account details"],
+                        records: 3200000,
+                        description: "SQL injection vulnerability in payment processing system led to data theft."
+                    }
+                ];
+
+                displayBreaches(mockBreaches);
+                document.getElementById('recentBreaches').textContent = mockBreaches.length;
+                
+                return mockBreaches.length;
+            } catch (error) {
+                console.error("Error fetching breaches:", error);
+                document.getElementById('breachesContainer').innerHTML = `
+                    <div class="text-center py-8">
+                        <i class="fas fa-exclamation-triangle text-yellow-500 text-4xl mb-4"></i>
+                        <p class="text-lg">Failed to load breach data. Please try again later.</p>
+                    </div>
+                `;
+                return 0;
+            }
+        }
+
+        function displayBreaches(breaches) {
+            const breachesContainer = document.getElementById('breachesContainer');
+            breachesContainer.innerHTML = '';
+            
+            breaches.forEach(breach => {
+                const breachDate = new Date(breach.breachDate);
+                const formattedDate = breachDate.toLocaleDateString('en-US', { 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric'
+                });
+                
+                const formattedRecords = breach.records.toLocaleString();
+                
+                const breachItem = document.createElement('div');
+                breachItem.className = 'bg-white rounded-lg shadow p-6';
+                breachItem.innerHTML = `
+                    <div class="flex flex-col md:flex-row md:items-center justify-between mb-4">
+                        <div>
+                            <h3 class="text-xl font-bold">${breach.name}</h3>
+                            <p class="text-gray-600">${breach.domain}</p>
+                        </div>
+                        <div class="mt-2 md:mt-0">
+                            <span class="px-3 py-1 bg-red-100 text-red-800 rounded-full text-sm font-semibold">${formattedRecords} records</span>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mb-4">${breach.description}</p>
+                    <div class="flex flex-wrap items-center justify-between">
+                        <div>
+                            <span class="text-gray-500 text-sm">Breach date: ${formattedDate}</span>
+                        </div>
+                        <div class="mt-2 md:mt-0">
+                            <span class="text-sm font-medium">Compromised: ${breach.compromisedData.join(", ")}</span>
+                        </div>
+                    </div>
+                `;
+                breachesContainer.appendChild(breachItem);
+            });
+        }
+
+        function refreshAllData() {
+            // Show loading states
+            document.getElementById('newsContainer').innerHTML = `
+                <div class="col-span-1 md:col-span-2 lg:col-span-3 flex justify-center items-center h-64">
+                    <div class="text-center">
+                        <div class="pulse">
+                            <i class="fas fa-circle-notch fa-spin text-4xl text-blue-500"></i>
+                        </div>
+                        <p class="mt-4">Refreshing news data...</p>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('cvesContainer').innerHTML = `
+                <div class="flex justify-center items-center h-64">
+                    <div class="text-center">
+                        <div class="pulse">
+                            <i class="fas fa-circle-notch fa-spin text-4xl text-red-500"></i>
+                        </div>
+                        <p class="mt-4">Refreshing vulnerability data...</p>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('breachesContainer').innerHTML = `
+                <div class="flex justify-center items-center h-64">
+                    <div class="text-center">
+                        <div class="pulse">
+                            <i class="fas fa-circle-notch fa-spin text-4xl text-orange-500"></i>
+                        </div>
+                        <p class="mt-4">Refreshing breach data...</p>
+                    </div>
+                </div>
+            `;
+            
+            // Fetch all data again
+            Promise.all([fetchNews(), fetchCVEs(), fetchBreaches()])
+                .then(() => {
+                    // Show success message
+                    const refreshBtn = document.getElementById('refreshBtn');
+                    const originalText = refreshBtn.innerHTML;
+                    refreshBtn.innerHTML = '<i class="fas fa-check mr-2"></i> Data Updated';
+                    refreshBtn.classList.remove('bg-blue-600');
+                    refreshBtn.classList.add('bg-green-600');
+                    
+                    setTimeout(() => {
+                        refreshBtn.innerHTML = originalText;
+                        refreshBtn.classList.remove('bg-green-600');
+                        refreshBtn.classList.add('bg-blue-600');
+                    }, 3000);
+                });
+        }
+
+        // Initialize the dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            // Show news section by default
+            showSection('newsSection');
+            updateActiveTab('newsTab');
+            
+            // Fetch initial data
+            fetchNews();
+            fetchCVEs();
+            fetchBreaches();
+            
+            // Set up auto-refresh every hour
+            setInterval(refreshAllData, 3600000);
+            
+            // Search functionality
+            document.getElementById('searchBtn').addEventListener('click', function() {
+                const query = document.getElementById('searchInput').value.trim();
+                if (query) {
+                    alert(`In a full implementation, this would search for: ${query}`);
+                    // Here you would implement search across news, CVEs, and breaches
+                }
+            });
+            
+            document.getElementById('searchInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    document.getElementById('searchBtn').click();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cybersecurity Dashboard</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+    }
+  </script>
+
+  <style>
+    /* ... Barres de défilement inchangées ... */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #888; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #555; }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.4s ease-out forwards;
+    }
+
+    /* NOUVEAU STYLE POUR LES BOUTONS DES MENUS PERSONNALISÉS (remplace .custom-select) */
+    .custom-dropdown-button {
+        @apply appearance-none text-left w-44 md:w-48 
+               bg-white dark:bg-slate-700 
+               border border-gray-300 dark:border-slate-500 
+               rounded-lg px-3 py-2 text-sm font-medium
+               text-gray-800 dark:text-white 
+               focus:outline-none focus:ring-2 focus:ring-blue-500 pr-8;
+        /* Flèche SVG pour le mode clair (gris foncé) */
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%236B7280'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.25 4.25a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z' clip-rule='evenodd' /%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.5rem center;
+        background-size: 1.5em 1.5em;
+    }
+    .dark .custom-dropdown-button {
+        /* Flèche SVG blanche en mode sombre */
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23FFFFFF'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.25 4.25a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z' clip-rule='evenodd' /%3E%3C/svg%3E");
+    }
+
+    /* Panneau déroulant (La liste d'options) - Garanti sombre en Dark Mode */
+    .custom-dropdown-panel {
+        /* Utilisez left-0 si le bouton est à gauche du conteneur parent pour l'alignement */
+        @apply absolute left-0 z-10 mt-1 w-48 origin-top-left rounded-md shadow-xl ring-1 ring-black ring-opacity-5 
+               bg-white dark:bg-slate-700 border border-gray-200 dark:border-slate-600;
+    }
+
+    /* Style des options individuelles */
+    .custom-dropdown-option {
+        @apply block px-4 py-2 text-sm 
+               text-gray-700 dark:text-gray-200 
+               hover:bg-gray-100 dark:hover:bg-slate-600 transition-colors cursor-pointer rounded-md mx-1 my-0.5;
+    }
+
+    /* Le style .custom-select n'est plus utilisé */
+    .custom-select { display: none; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-100 font-sans transition-colors duration-300" onclick="closeAllDropdowns(event)">
+
+  <div class="bg-white dark:bg-slate-800 shadow-sm sticky top-0 z-20 transition-colors duration-300">
+    <div class="container mx-auto p-4">
+      
+      <div class="flex justify-between items-center mb-4">
+        <h1 class="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
+          🛡️ Cybersecurity Dashboard
+        </h1>
+        
+        <button id="theme-toggle" onclick="toggleTheme()" class="p-2 rounded-full bg-gray-200 dark:bg-slate-700 text-gray-800 dark:text-yellow-300 hover:bg-gray-300 dark:hover:bg-slate-600 transition-colors" aria-label="Changer le thème">
+          <svg id="icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+          <svg id="icon-moon" class="w-5 h-5 block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+        </button>
+      </div>
+
+      <div class="flex flex-col md:flex-row gap-4 justify-between items-center border-t border-gray-100 dark:border-slate-700 pt-4">
+        
+        <div class="flex flex-wrap gap-3 items-center">
+            
+            <div class="relative inline-block text-left" id="region-dropdown-container">
+                <button id="region-select-button" onclick="toggleDropdown('region')" type="button" class="custom-dropdown-button">
+                    Europe
+                </button>
+                <div id="region-select-panel" class="custom-dropdown-panel hidden">
+                    <div class="py-1" role="menu" aria-orientation="vertical" aria-labelledby="region-select-button">
+                        <a onclick="selectCustomOption('region', 'europe')" class="custom-dropdown-option">Europe</a>
+                        <a onclick="selectCustomOption('region', 'france')" class="custom-dropdown-option">France</a>
+                        <a onclick="selectCustomOption('region', 'world')" class="custom-dropdown-option">Monde</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="relative inline-block text-left" id="grouping-dropdown-container">
+                <button id="grouping-select-button" onclick="toggleDropdown('grouping')" type="button" class="custom-dropdown-button">
+                    Regroupement (Aucun)
+                </button>
+                <div id="grouping-select-panel" class="custom-dropdown-panel hidden">
+                    <div class="py-1" role="menu" aria-orientation="vertical" aria-labelledby="grouping-select-button">
+                        <a onclick="selectCustomOption('grouping', 'none')" class="custom-dropdown-option">Regroupement (Aucun)</a>
+                        <a onclick="selectCustomOption('grouping', 'emea')" class="custom-dropdown-option">EMEA (Europe, Middle East, Africa)</a>
+                        <a onclick="selectCustomOption('grouping', 'apac')" class="custom-dropdown-option">APAC (Asia-Pacific)</a>
+                        <a onclick="selectCustomOption('grouping', 'amer')" class="custom-dropdown-option">AMER (The Americas)</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 bg-gray-50 dark:bg-slate-700/50 p-1.5 rounded-lg border border-gray-200 dark:border-slate-600">
+          <span class="text-xs font-bold uppercase text-gray-400 ml-2 mr-1 hidden sm:inline">Date :</span>
+          <button onclick="updateTimeFilter(1)" id="time-1" class="time-btn text-xs px-3 py-1.5 rounded font-medium transition-colors">24h</button>
+          <button onclick="updateTimeFilter(7)" id="time-7" class="time-btn text-xs px-3 py-1.5 rounded font-medium transition-colors">7j</button>
+          <button onclick="updateTimeFilter(30)" id="time-30" class="time-btn text-xs px-3 py-1.5 rounded font-medium transition-colors">30j</button>
+          <div class="w-px h-4 bg-gray-300 dark:bg-slate-500 mx-1"></div>
+          <button onclick="updateTimeFilter(0)" id="time-0" class="time-btn text-xs px-3 py-1.5 rounded font-medium transition-colors">Tout</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="container mx-auto p-4 mt-4">
+    <div id="loading" class="text-center text-gray-500 dark:text-gray-400 py-10 hidden">
+      <span class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></span>
+      <p class="mt-2">Scan des flux en cours...</p>
+    </div>
+    
+    <div id="filter-stats" class="mb-4 text-sm text-gray-500 dark:text-gray-400 text-center italic hidden"></div>
+
+    <div id="results" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      </div>
+  </div>
+
+  <footer class="text-center p-6 text-gray-400 text-sm">
+    Agrégateur Cyber-Sécurité • Données RSS temps réel
+  </footer>
+
+  <script>
+    // --- SOURCES RSS & KEYWORDS (inchangés) ---
+    const sources = [
+      { type: 'rss', url: 'https://www.cert.ssi.gouv.fr/feed/', name: 'CERT-FR' },
+      { type: 'rss', url: 'https://www.ssi.gouv.fr/feed/', name: 'ANSSI' },
+      { type: 'rss', url: 'https://www.zataz.com/feed/', name: 'Zataz' },
+      { type: 'rss', url: 'https://www.reddit.com/r/cybersecurity/.rss', name: 'Reddit /r/Cybersec' },
+      { type: 'rss', url: 'https://cybersecuritynews.com/feed/', name: 'CyberSecurityNews' },
+      { type: 'rss', url: 'https://cyber-securite.fr/feed/', name: 'Cyber-sécurité.fr' },
+      { type: 'rss', url: 'https://www.journaldunet.com/cybersécurité/rss/', name: 'JDN Cybersécurité' },
+      { type: 'rss', url: 'https://www.lemondeinformatique.fr/actualites/flux-rss/securite/rss.xml', name: 'LeMondeInfo Sécurité' },
+      { type: 'rss', url: 'https://feeds.feedburner.com/TheHackersNews', name: 'The Hacker News' },
+      { type: 'rss', url: 'https://krebsonsecurity.com/feed/', name: 'Krebs on Security' },
+      { type: 'rss', url: 'https://www.bleepingcomputer.com/feed/', name: 'Bleeping Computer' },
+      { type: 'rss', url: 'https://www.darkreading.com/rss.xml', name: 'Dark Reading' },
+      { type: 'rss', url: 'https://www.securityweek.com/feed/', name: 'Security Week' },
+      { type: 'rss', url: 'https://securelist.com/feed/', name: 'Securelist' },
+      { type: 'rss', url: 'https://www.recordedfuture.com/feed/', name: 'Recorded Future' },
+      { type: 'rss', url: 'https://threatpost.com/feed/', name: 'Threatpost' },
+      { type: 'rss', url: 'https://www.databreaches.net/feed/', name: 'DataBreaches.net' },
+	  { type: 'rss', url: 'https://www.exploit-db.com/rss.xml', name: 'Exploit-DB' },
+	  { type: 'rss', url: 'https://securityscroll.com/feeds/cve.xml', name: 'CVE' },
+	  { type: 'rss', url: 'https://www.nist.gov/news-events/cybersecurity/rss.xml', name: 'NIST' },
+	  { type: 'rss', url: 'https://www.it-connect.fr/feed/', name: 'IT-Connect' },
+	  { type: 'rss', url: 'https://api.msrc.microsoft.com/update-guide/rsshttps://www.it-connect.fr/feed/', name: 'SUG' },
+	  { type: 'rss', url: 'https://www.franceinfo.fr/internet/securite-sur-internet/cyberattaques.rss', name: 'FranceInfo' }
+// pour valider un flux RSS : https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(url)} //
+    ];
+
+    const keywords = {
+      world: [''], 
+      france: ['France', 'Français', 'French', 'France Info', 'Paris', 'CNIL', 'ANSSI', 'Gouv', 'CERT-FR', 'Cybersécurité', 'Fuites de données', 'Fuite'],
+      europe: ['Europe', 'EU', 'GDPR', 'Germany', 'Spain', 'Italy', 'Netherlands', 'Brussels', 'Europol', 'UK', 'Ireland'],
+      
+      emea: ['Europe', 'France', 'Germany', 'UK', 'Spain', 'Italy', 'South Africa', 'UAE', 'Saudi Arabia', 'Nigeria', 'Russia', 'Middle East', 'Africa'],
+      apac: ['China', 'Japan', 'Australia', 'India', 'Singapore', 'South Korea', 'Indonesia', 'New Zealand', 'Asia', 'Pacific'],
+      amer: ['USA', 'Canada', 'Brazil', 'Mexico', 'Argentina', 'Colombia', 'NY', 'CA', 'TX', 'Americas', 'LATAM', 'NAFTA'],
+      none: [''] 
+    };
+
+    // --- VARIABLES GLOBALES ---
+    let globalItems = []; 
+    let currentRegion = 'europe'; 
+    let currentGrouping = 'none'; 
+    let currentTimeFilter = 0; 
+    
+    // NOUVELLES VARIABLES pour les menus personnalisés
+    const optionLabels = {
+        europe: 'Europe', france: 'France', world: 'Monde',
+        none: 'Regroupement (Aucun)', emea: 'EMEA (Europe, Middle East, Africa)', 
+        apac: 'APAC (Asia-Pacific)', amer: 'AMER (The Americas)'
+    };
+
+    // --- LOGIQUE NOUVEAUX MENUS DÉROULANTS ---
+
+    function closeAllDropdowns(event) {
+        const regionPanel = document.getElementById('region-select-panel');
+        const groupingPanel = document.getElementById('grouping-select-panel');
+        
+        const isRegionClick = document.getElementById('region-dropdown-container').contains(event.target);
+        const isGroupingClick = document.getElementById('grouping-dropdown-container').contains(event.target);
+
+        if (!isRegionClick) {
+            regionPanel.classList.add('hidden');
+        }
+        if (!isGroupingClick) {
+            groupingPanel.classList.add('hidden');
+        }
+    }
+
+    function toggleDropdown(type) {
+        const panel = document.getElementById(`${type}-select-panel`);
+        panel.classList.toggle('hidden');
+        
+        // Ferme l'autre menu si un s'ouvre
+        const otherType = type === 'region' ? 'grouping' : 'region';
+        document.getElementById(`${otherType}-select-panel`).classList.add('hidden');
+    }
+
+    function selectCustomOption(type, value) {
+        const button = document.getElementById(`${type}-select-button`);
+        const panel = document.getElementById(`${type}-select-panel`);
+
+        button.textContent = optionLabels[value];
+        panel.classList.add('hidden');
+
+        if (type === 'region') {
+            updateRegion(value);
+        } else {
+            updateGrouping(value);
+        }
+    }
+
+    // --- LOGIQUE THÈME / FILTRES / RENDU (modifié) ---
+    // ... initTheme, toggleTheme, showSunIcon, stripHtml, fetchRSS (inchangées) ...
+    const htmlEl = document.documentElement;
+    const iconSun = document.getElementById('icon-sun');
+    const iconMoon = document.getElementById('icon-moon');
+
+    function initTheme() {
+      if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        htmlEl.classList.add('dark');
+        showSunIcon(true);
+      } else {
+        htmlEl.classList.remove('dark');
+        showSunIcon(false);
+      }
+    }
+    function toggleTheme() {
+      if (htmlEl.classList.contains('dark')) {
+        htmlEl.classList.remove('dark');
+        localStorage.setItem('theme', 'light');
+        showSunIcon(false);
+      } else {
+        htmlEl.classList.add('dark');
+        localStorage.setItem('theme', 'dark');
+        showSunIcon(true);
+      }
+    }
+    function showSunIcon(isDark) {
+      if(isDark) { iconSun.classList.remove('hidden'); iconMoon.classList.add('hidden'); }
+      else { iconSun.classList.add('hidden'); iconMoon.classList.remove('hidden'); }
+    }
+
+    function stripHtml(html) {
+       let doc = new DOMParser().parseFromString(html, 'text/html');
+       return doc.body.textContent || "";
+    }
+
+    async function fetchRSS(url, sourceName) {
+      try {
+        const api = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(url)}`;
+        const response = await fetch(api);
+        const data = await response.json();
+        if (data.status === 'ok') {
+          return data.items.map(item => ({
+            title: item.title,
+            link: item.link,
+            description: stripHtml(item.description).substring(0, 160) + "...",
+            pubDate: new Date(item.pubDate), 
+            source: sourceName,
+            type: 'rss'
+          }));
+        }
+        return [];
+      } catch (e) { return []; }
+    }
+
+    function updateRegion(region) {
+      currentRegion = region;
+      // Remise à zéro du menu de regroupement visuellement et logiquement
+      document.getElementById('grouping-select-button').textContent = optionLabels['none'];
+      currentGrouping = 'none';
+      loadData(region); 
+    }
+
+    function updateGrouping(grouping) {
+      currentGrouping = grouping;
+      applyFilters();
+    }
+    
+    // ... updateTimeFilter, applyFilters, renderCards, loadData ... (inchangés)
+
+    function updateTimeFilter(days) {
+      currentTimeFilter = days;
+      [0, 1, 7, 30].forEach(d => {
+        const btn = document.getElementById(`time-${d}`);
+        if (d === days) {
+           btn.className = "time-btn text-xs px-3 py-1.5 rounded font-medium bg-blue-600 text-white shadow-sm transition-colors";
+        } else {
+           btn.className = "time-btn text-xs px-3 py-1.5 rounded font-medium bg-white dark:bg-slate-600 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-500 transition-colors";
+        }
+      });
+      applyFilters();
+    }
+
+    function applyFilters() {
+      let filtered = globalItems;
+      let activeFilterKey = currentGrouping !== 'none' ? currentGrouping : currentRegion;
+      
+      if (activeFilterKey !== 'world') {
+        const regionKeys = keywords[activeFilterKey] || [];
+        filtered = filtered.filter(item => {
+          const text = (item.title + " " + item.description + " " + item.source).toLowerCase();
+          return regionKeys.some(k => text.toLowerCase().includes(k.toLowerCase()));
+        });
+      }
+
+      if (currentTimeFilter > 0) {
+        const cutoffDate = new Date();
+        cutoffDate.setDate(cutoffDate.getDate() - currentTimeFilter);
+        filtered = filtered.filter(item => item.pubDate >= cutoffDate);
+      }
+
+      filtered.sort((a, b) => b.pubDate - a.pubDate);
+
+      const statsEl = document.getElementById('filter-stats');
+      if (globalItems.length > 0) {
+         let filterName = activeFilterKey === 'world' ? 'Monde' : (activeFilterKey.toUpperCase());
+         let timeLabel = currentTimeFilter === 0 ? "Tout l'historique" : `Derniers ${currentTimeFilter} jours`;
+         statsEl.textContent = `${filtered.length} résultats pour ${filterName} (${timeLabel})`;
+         statsEl.classList.remove('hidden');
+      } else {
+         statsEl.classList.add('hidden');
+      }
+
+      renderCards(filtered);
+    }
+
+    function renderCards(items) {
+      const container = document.getElementById('results');
+      container.innerHTML = '';
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-center text-gray-500 dark:text-gray-400 py-12 border-2 border-dashed border-gray-200 dark:border-slate-700 rounded-lg">
+            <p class="text-xl font-semibold">Aucun résultat trouvé pour cette sélection.</p>
+            <p class="text-sm mt-2">Essayez de changer de région, de regroupement ou d'élargir la période.</p>
+        </div>`;
+        return;
+      }
+
+      items.forEach(item => {
+        const dateStr = item.pubDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute:'2-digit' });
+        
+        let sourceClass = 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200';
+        let cardBorder = 'border-gray-100 dark:border-slate-700';
+
+        if (['CERT-FR', 'ANSSI'].includes(item.source)) {
+           sourceClass = 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200 border border-red-200 dark:border-red-800';
+        }
+
+        const html = `
+          <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm hover:shadow-md transition-all border ${cardBorder} overflow-hidden flex flex-col h-full animate-fade-in">
+            <div class="p-5 flex-grow">
+              <div class="flex justify-between items-start mb-3">
+                <span class="text-xs font-bold px-2 py-1 rounded ${sourceClass}">${item.source}</span>
+                <span class="text-xs text-gray-400 font-mono">${dateStr}</span>
+              </div>
+              <h3 class="font-bold text-lg text-slate-800 dark:text-slate-100 mb-2 leading-tight">
+                <a href="${item.link}" target="_blank" class="hover:text-blue-600 dark:hover:text-blue-400">${item.title}</a>
+              </h3>
+              <p class="text-sm text-gray-600 dark:text-gray-300 break-words">${item.description}</p>
+            </div>
+            <div class="bg-gray-50 dark:bg-slate-700/30 px-5 py-3 border-t border-gray-100 dark:border-slate-700">
+              <a href="${item.link}" target="_blank" class="text-blue-600 dark:text-blue-400 text-sm font-semibold hover:underline flex items-center gap-1">
+                Lire l'article <span class="text-lg leading-none">&rsaquo;</span>
+              </a>
+            </div>
+          </div>
+        `;
+        container.innerHTML += html;
+      });
+    }
+
+    async function loadData(region) {
+      currentRegion = region;
+      
+      if (globalItems.length > 0) {
+        applyFilters();
+        return;
+      }
+
+      const loader = document.getElementById('loading');
+      loader.style.display = 'block';
+
+      let allFetched = [];
+      const promises = sources.map(s => fetchRSS(s.url, s.name));
+
+      const results = await Promise.all(promises);
+      results.forEach(res => allFetched = allFetched.concat(res));
+      
+      globalItems = allFetched;
+
+      loader.style.display = 'none';
+      applyFilters();
+    }
+
+    window.onload = () => {
+      initTheme();
+      updateTimeFilter(0); 
+      // La sélection par défaut est gérée par le JS des nouveaux menus
+      loadData('europe'); 
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberPulse - Real-time Cybersecurity News</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .glow {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+        }
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        .map-container {
+            height: 400px;
+            background-image: url('https://maps.googleapis.com/maps/api/staticmap?center=0,0&zoom=2&size=800x400&maptype=terrain&style=feature:all|element:labels|visibility:off&key=YOUR_API_KEY');
+            background-size: cover;
+            background-position: center;
+        }
+        .news-card:hover {
+            transform: translateY(-5px);
+            transition: all 0.3s ease;
+        }
+        .dark-mode {
+            background-color: #1a202c;
+            color: #f7fafc;
+        }
+        .dark-mode .card {
+            background-color: #2d3748;
+            border-color: #4a5568;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans">
+    <div class="container mx-auto px-4 py-6">
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row justify-between items-center mb-8">
+            <div class="flex items-center mb-4 md:mb-0">
+                <i class="fas fa-shield-alt text-blue-500 text-4xl mr-3"></i>
+                <h1 class="text-3xl font-bold text-gray-800 dark:text-white">Cyber<span class="text-blue-500">Pulse</span></h1>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="relative">
+                    <input type="text" placeholder="Search threats, vulns..." 
+                           class="px-4 py-2 rounded-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent w-64">
+                    <button class="absolute right-3 top-2 text-gray-400 hover:text-blue-500">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+                <button id="darkModeToggle" class="p-2 rounded-full bg-gray-200 hover:bg-gray-300 dark:bg-gray-700">
+                    <i class="fas fa-moon text-gray-700 dark:text-yellow-300"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stats Dashboard -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 flex items-center border-l-4 border-red-500">
+                <div class="mr-4">
+                    <i class="fas fa-bug text-red-500 text-3xl"></i>
+                </div>
+                <div>
+                    <p class="text-gray-500 dark:text-gray-400 text-sm">Active Threats</p>
+                    <h3 class="text-2xl font-bold dark:text-white">1,248</h3>
+                    <p class="text-red-500 text-sm flex items-center">
+                        <i class="fas fa-arrow-up mr-1"></i> 12% today
+                    </p>
+                </div>
+            </div>
+            
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 flex items-center border-l-4 border-blue-500">
+                <div class="mr-4">
+                    <i class="fas fa-lock text-blue-500 text-3xl"></i>
+                </div>
+                <div>
+                    <p class="text-gray-500 dark:text-gray-400 text-sm">Ransomware</p>
+                    <h3 class="text-2xl font-bold dark:text-white">387</h3>
+                    <p class="text-green-500 text-sm flex items-center">
+                        <i class="fas fa-arrow-down mr-1"></i> 5% today
+                    </p>
+                </div>
+            </div>
+            
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 flex items-center border-l-4 border-yellow-500">
+                <div class="mr-4">
+                    <i class="fas fa-bolt text-yellow-500 text-3xl"></i>
+                </div>
+                <div>
+                    <p class="text-gray-500 dark:text-gray-400 text-sm">DDoS Attacks</p>
+                    <h3 class="text-2xl font-bold dark:text-white">642</h3>
+                    <p class="text-red-500 text-sm flex items-center">
+                        <i class="fas fa-arrow-up mr-1"></i> 23% today
+                    </p>
+                </div>
+            </div>
+            
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 flex items-center border-l-4 border-green-500">
+                <div class="mr-4">
+                    <i class="fas fa-shield-virus text-green-500 text-3xl"></i>
+                </div>
+                <div>
+                    <p class="text-gray-500 dark:text-gray-400 text-sm">Patches</p>
+                    <h3 class="text-2xl font-bold dark:text-white">89</h3>
+                    <p class="text-green-500 text-sm flex items-center">
+                        <i class="fas fa-arrow-up mr-1"></i> 8% today
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex flex-col lg:flex-row gap-6">
+            <!-- Left Column -->
+            <div class="lg:w-2/3">
+                <!-- Threat Map -->
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow mb-6 overflow-hidden">
+                    <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+                        <h2 class="text-xl font-semibold dark:text-white">
+                            <i class="fas fa-map-marked-alt text-blue-500 mr-2"></i> Global Threat Map
+                        </h2>
+                        <div class="flex space-x-2">
+                            <button class="px-3 py-1 bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200 rounded-full text-sm">Live</button>
+                            <button class="px-3 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-full text-sm">24h</button>
+                            <button class="px-3 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-full text-sm">7d</button>
+                        </div>
+                    </div>
+                    <div class="map-container relative">
+                        <div class="absolute top-4 right-4 z-10">
+                            <div class="bg-white dark:bg-gray-800 p-3 rounded-lg shadow">
+                                <div class="flex items-center mb-2">
+                                    <div class="w-3 h-3 bg-red-500 rounded-full mr-2"></div>
+                                    <span class="text-sm dark:text-white">Ransomware</span>
+                                </div>
+                                <div class="flex items-center mb-2">
+                                    <div class="w-3 h-3 bg-blue-500 rounded-full mr-2"></div>
+                                    <span class="text-sm dark:text-white">DDoS</span>
+                                </div>
+                                <div class="flex items-center">
+                                    <div class="w-3 h-3 bg-yellow-500 rounded-full mr-2"></div>
+                                    <span class="text-sm dark:text-white">Exploits</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="absolute bottom-4 left-4 z-10">
+                            <div class="bg-white dark:bg-gray-800 p-3 rounded-lg shadow">
+                                <p class="text-sm dark:text-white"><span class="font-semibold">Last update:</span> <span id="lastUpdate" class="text-blue-500">Just now</span></p>
+                                <p class="text-sm dark:text-white"><span class="font-semibold">Tracking:</span> 1,429 active threats</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Threat Feed -->
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow">
+                    <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+                        <h2 class="text-xl font-semibold dark:text-white">
+                            <i class="fas fa-rss text-orange-500 mr-2"></i> Latest Threat Intelligence
+                        </h2>
+                    </div>
+                    <div class="divide-y divide-gray-200 dark:divide-gray-700" id="threatFeed">
+                        <!-- Items will be dynamically added here -->
+                    </div>
+                    <div class="p-4 text-center">
+                        <button class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition">
+                            <i class="fas fa-sync-alt mr-2"></i> Load More
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="lg:w-1/3">
+                <!-- Trending Threats -->
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow mb-6">
+                    <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+                        <h2 class="text-xl font-semibold dark:text-white">
+                            <i class="fas fa-fire text-red-500 mr-2"></i> Trending Threats
+                        </h2>
+                    </div>
+                    <div class="p-4">
+                        <div class="space-y-4">
+                            <div class="flex items-start">
+                                <div class="flex-shrink-0 bg-red-100 dark:bg-red-900 p-2 rounded-full mr-3">
+                                    <i class="fas fa-skull-crossbones text-red-500 dark:text-red-300"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium dark:text-white">LockBit 3.0 Ransomware</h4>
+                                    <p class="text-sm text-gray-600 dark:text-gray-400">Spike in attacks targeting healthcare sector</p>
+                                    <div class="flex items-center mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                        <span class="mr-3">+142% today</span>
+                                        <span>1,024 reports</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-start">
+                                <div class="flex-shrink-0 bg-blue-100 dark:bg-blue-900 p-2 rounded-full mr-3">
+                                    <i class="fas fa-network-wired text-blue-500 dark:text-blue-300"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium dark:text-white">Mirai Botnet</h4>
+                                    <p class="text-sm text-gray-600 dark:text-gray-400">New variant targeting IoT devices</p>
+                                    <div class="flex items-center mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                        <span class="mr-3">+87% today</span>
+                                        <span>763 reports</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-start">
+                                <div class="flex-shrink-0 bg-yellow-100 dark:bg-yellow-900 p-2 rounded-full mr-3">
+                                    <i class="fas fa-bug text-yellow-500 dark:text-yellow-300"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium dark:text-white">Log4Shell</h4>
+                                    <p class="text-sm text-gray-600 dark:text-gray-400">New exploitation attempts detected</p>
+                                    <div class="flex items-center mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                        <span class="mr-3">+56% today</span>
+                                        <span>428 reports</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Vulnerability Chart -->
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow mb-6">
+                    <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+                        <h2 class="text-xl font-semibold dark:text-white">
+                            <i class="fas fa-chart-line text-green-500 mr-2"></i> Vulnerability Trends
+                        </h2>
+                    </div>
+                    <div class="p-4">
+                        <canvas id="vulnerabilityChart" height="200"></canvas>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow">
+                    <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+                        <h2 class="text-xl font-semibold dark:text-white">
+                            <i class="fas fa-bolt text-purple-500 mr-2"></i> Quick Actions
+                        </h2>
+                    </div>
+                    <div class="p-4 grid grid-cols-2 gap-3">
+                        <button class="flex flex-col items-center justify-center p-3 bg-blue-50 dark:bg-blue-900 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-800 transition">
+                            <i class="fas fa-search text-blue-500 dark:text-blue-300 text-xl mb-2"></i>
+                            <span class="text-sm dark:text-white">Threat Lookup</span>
+                        </button>
+                        <button class="flex flex-col items-center justify-center p-3 bg-green-50 dark:bg-green-900 rounded-lg hover:bg-green-100 dark:hover:bg-green-800 transition">
+                            <i class="fas fa-bell text-green-500 dark:text-green-300 text-xl mb-2"></i>
+                            <span class="text-sm dark:text-white">Alerts</span>
+                        </button>
+                        <button class="flex flex-col items-center justify-center p-3 bg-purple-50 dark:bg-purple-900 rounded-lg hover:bg-purple-100 dark:hover:bg-purple-800 transition">
+                            <i class="fas fa-download text-purple-500 dark:text-purple-300 text-xl mb-2"></i>
+                            <span class="text-sm dark:text-white">Reports</span>
+                        </button>
+                        <button class="flex flex-col items-center justify-center p-3 bg-red-50 dark:bg-red-900 rounded-lg hover:bg-red-100 dark:hover:bg-red-800 transition">
+                            <i class="fas fa-exclamation-triangle text-red-500 dark:text-red-300 text-xl mb-2"></i>
+                            <span class="text-sm dark:text-white">Emergency</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dark mode toggle
+        const darkModeToggle = document.getElementById('darkModeToggle');
+        const html = document.documentElement;
+        
+        darkModeToggle.addEventListener('click', () => {
+            html.classList.toggle('dark');
+            if (html.classList.contains('dark')) {
+                darkModeToggle.innerHTML = '<i class="fas fa-sun text-yellow-300"></i>';
+                localStorage.setItem('darkMode', 'enabled');
+            } else {
+                darkModeToggle.innerHTML = '<i class="fas fa-moon text-gray-700"></i>';
+                localStorage.setItem('darkMode', 'disabled');
+            }
+        });
+
+        // Check for saved dark mode preference
+        if (localStorage.getItem('darkMode') === 'enabled') {
+            html.classList.add('dark');
+            darkModeToggle.innerHTML = '<i class="fas fa-sun text-yellow-300"></i>';
+        }
+
+        // Sample threat data
+        const threats = [
+            {
+                title: "New Zero-Day in Microsoft Exchange",
+                description: "Attackers are actively exploiting a new vulnerability in Microsoft Exchange servers (CVE-2023-XXXXX).",
+                type: "exploit",
+                severity: "critical",
+                time: "10 minutes ago",
+                source: "BleepingComputer"
+            },
+            {
+                title: "Ransomware Attack on Major Hospital Chain",
+                description: "A large hospital network in Europe has been hit by Royal ransomware, disrupting patient care.",
+                type: "ransomware",
+                severity: "high",
+                time: "25 minutes ago",
+                source: "The Record"
+            },
+            {
+                title: "Massive DDoS Attack on Financial Sector",
+                description: "Several banks and financial institutions are experiencing outages due to a coordinated DDoS campaign.",
+                type: "ddos",
+                severity: "high",
+                time: "1 hour ago",
+                source: "KrebsOnSecurity"
+            },
+            {
+                title: "Critical Vulnerability in Apache Log4j",
+                description: "New patch released for Log4j addressing remote code execution vulnerability (CVE-2023-XXXXX).",
+                type: "vulnerability",
+                severity: "critical",
+                time: "2 hours ago",
+                source: "SecurityWeek"
+            },
+            {
+                title: "Phishing Campaign Targets Government Employees",
+                description: "Sophisticated phishing emails impersonating IT support are targeting government agencies worldwide.",
+                type: "phishing",
+                severity: "medium",
+                time: "3 hours ago",
+                source: "DarkReading"
+            }
+        ];
+
+        // Populate threat feed
+        const threatFeed = document.getElementById('threatFeed');
+        
+        threats.forEach(threat => {
+            let icon, color;
+            
+            switch(threat.type) {
+                case "ransomware":
+                    icon = "fa-lock";
+                    color = "text-red-500";
+                    break;
+                case "ddos":
+                    icon = "fa-network-wired";
+                    color = "text-blue-500";
+                    break;
+                case "exploit":
+                    icon = "fa-bug";
+                    color = "text-yellow-500";
+                    break;
+                case "vulnerability":
+                    icon = "fa-shield-virus";
+                    color = "text-green-500";
+                    break;
+                default:
+                    icon = "fa-exclamation-triangle";
+                    color = "text-purple-500";
+            }
+            
+            const threatElement = document.createElement('div');
+            threatElement.className = "p-4 hover:bg-gray-50 dark:hover:bg-gray-700 transition cursor-pointer news-card";
+            threatElement.innerHTML = `
+                <div class="flex">
+                    <div class="mr-4">
+                        <i class="fas ${icon} ${color} text-xl mt-1"></i>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="font-medium dark:text-white">${threat.title}</h3>
+                        <p class="text-gray-600 dark:text-gray-400 text-sm mt-1">${threat.description}</p>
+                        <div class="flex items-center mt-2 text-xs text-gray-500 dark:text-gray-400">
+                            <span class="inline-block px-2 py-1 rounded-full ${threat.severity === 'critical' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' : threat.severity === 'high' ? 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200' : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'} mr-2">${threat.severity}</span>
+                            <span class="mr-2">${threat.time}</span>
+                            <span>Source: ${threat.source}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            threatFeed.appendChild(threatElement);
+        });
+
+        // Vulnerability chart
+        const ctx = document.getElementById('vulnerabilityChart').getContext('2d');
+        const vulnerabilityChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'],
+                datasets: [
+                    {
+                        label: 'Critical',
+                        data: [12, 19, 15, 27, 34, 42, 38],
+                        borderColor: '#EF4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        tension: 0.3,
+                        fill: true
+                    },
+                    {
+                        label: 'High',
+                        data: [28, 35, 32, 45, 52, 48, 55],
+                        borderColor: '#F97316',
+                        backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                        tension: 0.3,
+                        fill: true
+                    },
+                    {
+                        label: 'Medium',
+                        data: [45, 52, 60, 72, 65, 78, 85],
+                        borderColor: '#EAB308',
+                        backgroundColor: 'rgba(234, 179, 8, 0.1)',
+                        tension: 0.3,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#6B7280'
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: '#E5E7EB'
+                        },
+                        ticks: {
+                            color: '#6B7280'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            color: '#E5E7EB'
+                        },
+                        ticks: {
+                            color: '#6B7280'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Update last update time
+        function updateTime() {
+            const now = new Date();
+            const options = { hour: '2-digit', minute: '2-digit', second: '2-digit' };
+            document.getElementById('lastUpdate').textContent = now.toLocaleTimeString('en-US', options);
+        }
+        
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        // Simulate real-time updates
+        setInterval(() => {
+            // In a real app, this would fetch new data from an API
+            const newThreat = {
+                title: "New Cybersecurity Alert",
+                description: "This is a simulated real-time update showing how new threats would appear.",
+                type: ["ransomware", "ddos", "exploit", "vulnerability", "phishing"][Math.floor(Math.random() * 5)],
+                severity: ["critical", "high", "medium"][Math.floor(Math.random() * 3)],
+                time: "Just now",
+                source: ["BleepingComputer", "KrebsOnSecurity", "The Record", "DarkReading"][Math.floor(Math.random() * 4)]
+            };
+            
+            threats.unshift(newThreat);
+            
+            const threatElement = document.createElement('div');
+            threatElement.className = "p-4 hover:bg-gray-50 dark:hover:bg-gray-700 transition cursor-pointer news-card glow";
+            
+            let icon, color;
+            
+            switch(newThreat.type) {
+                case "ransomware":
+                    icon = "fa-lock";
+                    color = "text-red-500";
+                    break;
+                case "ddos":
+                    icon = "fa-network-wired";
+                    color = "text-blue-500";
+                    break;
+                case "exploit":
+                    icon = "fa-bug";
+                    color = "text-yellow-500";
+                    break;
+                case "vulnerability":
+                    icon = "fa-shield-virus";
+                    color = "text-green-500";
+                    break;
+                default:
+                    icon = "fa-exclamation-triangle";
+                    color = "text-purple-500";
+            }
+            
+            threatElement.innerHTML = `
+                <div class="flex">
+                    <div class="mr-4">
+                        <i class="fas ${icon} ${color} text-xl mt-1"></i>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="font-medium dark:text-white">${newThreat.title}</h3>
+                        <p class="text-gray-600 dark:text-gray-400 text-sm mt-1">${newThreat.description}</p>
+                        <div class="flex items-center mt-2 text-xs text-gray-500 dark:text-gray-400">
+                            <span class="inline-block px-2 py-1 rounded-full ${newThreat.severity === 'critical' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' : newThreat.severity === 'high' ? 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200' : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'} mr-2">${newThreat.severity}</span>
+                            <span class="mr-2">${newThreat.time}</span>
+                            <span>Source: ${newThreat.source}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            threatFeed.insertBefore(threatElement, threatFeed.firstChild);
+            
+            // Remove glow after 3 seconds
+            setTimeout(() => {
+                threatElement.classList.remove('glow');
+            }, 3000);
+            
+            // Keep only 20 items in the feed
+            if (threatFeed.children.length > 20) {
+                threatFeed.removeChild(threatFeed.lastChild);
+            }
+        }, 10000);
+    </script>
+</body>
+</html>
